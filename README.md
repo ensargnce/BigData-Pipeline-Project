@@ -79,9 +79,3 @@ BigData-Pipeline-Project/
 ![Revenue by Product Category](screenshots/revenue-by-product-category-2026-08-21T17-22-56.548Z.jpg)
 ![Average Review Score by Category](screenshots/average-review-score-by-category-2026-08-21T18-50-18.565Z.jpg)
 ![Top Performing Sellers](screenshots/top-performing-sellers-2026-08-21T18-08-57.687Z.jpg)
-
-## What I Learned
-
-- Setting up a multi-container data stack with HDFS, Spark, Hive, and Superset over a shared Docker network.
-- Structuring SQL transformations cleanly with dbt's Bronze / Silver / Gold layers.
-- Working around Hadoop write-lock bottlenecks by materializing the dbt layers as `view`s instead of overwriting tables.
