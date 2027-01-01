@@ -22,3 +22,10 @@ Thumbs.db
 *.crc
 _SUCCESS
 
+# Logs & dbt artifacts
+logs/
+*.log
+olist_medallion/logs/
+olist_medallion/target/
+olist_medallion/dbt_packages/
+

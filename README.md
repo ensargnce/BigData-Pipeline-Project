@@ -1,156 +1,87 @@
-# Big Data Analytics Pipeline — Olist E-Commerce
+# End-to-End Big Data & Analytics Pipeline (Olist Dataset)
 
-A hands-on big data project built around the
-[Olist Brazilian E-Commerce public dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) —
-~100,000 real orders from Brazil's largest online marketplace (2016–2018).
+I built this end-to-end big data pipeline using the real-world [Olist Brazilian E-Commerce dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce). The goal was to practice connecting a full data engineering stack locally with Docker—from ingesting raw CSV files into HDFS all the way to transforming them with dbt and building dashboards in Apache Superset.
 
-The project is developed in stages. Each stage adds a new layer to the pipeline. More stages will be added over time.
+## Architecture & Tech Stack
 
----
+- **Infrastructure:** Docker & Docker Compose
+- **Data Lake:** HDFS (Hadoop Distributed File System) & MinIO
+- **Processing (ETL/ELT):** Apache Spark (PySpark)
+- **Data Warehouse:** Apache Hive
+- **Transformation:** dbt (`olist_medallion` project using the Medallion architecture)
+- **Visualization:** Apache Superset
 
-## 📌 Important Notes
-
-### Submission
-Each student must **fork or clone this repository**, implement their solution, and submit by **opening a Pull Request (PR) back to this repository** with their completed work. PRs are the only accepted submission method.
-
-### Docker is Optional
-The Docker Compose files and scripts provided in this repo are **starter code only** — a reference setup to help you get up and running quickly. You are **not required** to use Docker. Feel free to run HDFS, Spark, and Superset however you prefer (local install, cloud, a different container setup, etc.), as long as the pipeline works end-to-end.
-
----
-
-## Architecture (Phase 1)
-
-```
-[Olist Dataset — 9 CSV Tables]
-        |
-        v
-[Apache Spark]
-  · Reads CSVs
-  · Writes Parquet
-        |
-        v
-[HDFS or MinIO]
-        |
-        v
-[Apache Superset — Simple Charts]
+```text
+Raw CSVs (Olist) -> PySpark (ingestion.py) -> HDFS (Parquet)
+                 -> Apache Hive Metastore (register_tables.py)
+                 -> dbt Medallion (brz_sales -> slv_sales -> gld_sales_dashboard)
+                 -> Apache Superset Dashboards
 ```
 
----
+## How the Pipeline Works
 
+1. **Data Ingestion:** `processing/ingestion.py` reads the raw Olist CSV files with PySpark and writes them to HDFS in **Parquet** format.
+2. **Data Warehousing & Registration:** `processing/register_tables.py` registers the Parquet datasets in the Apache Hive Metastore so SQL tools can query them.
+3. **dbt Medallion Architecture (`olist_medallion/`):**
+   - **Bronze (`brz_sales`):** Logical view of the raw sales data coming from Hive.
+   - **Silver (`slv_sales`):** Cleaned layer with null values filtered out and fields prepared for analysis.
+   - **Gold (`gld_sales_dashboard`):** Final business-ready view queried by Superset.
+4. **Visualization:** Connected the Gold layer in Hive to Apache Superset to build charts for revenue, delivery times, payment trends, order statuses, and seller performance.
 
-## Phases
+## Project Structure
 
-### ✅ Phase 1 — Ingest & Visualize
-
-> **Current task**
-
-- Download the Olist dataset (9 CSV tables).
-- Import all CSVs into **HDFS or MinIO** in **Parquet format** using Apache Spark.
-- Connect Apache Superset to the stored data and create a few simple charts/diagrams.
-
-No advanced transformations are required for this phase.
-
----
-
-### ✅ Phase 2 — Building Data Pipeline
-From a business perspective, the driving incentive for creating data pipelines is to design a system to transform their most valuable asset –raw data –into actionable information
-
-<img width="737" height="883" alt="image" src="https://github.com/user-attachments/assets/6b6e5f56-0825-49bf-b53f-2007ad6d423b" />
-
-
-| File | Rows | Description |
-|---|---|---|
-| olist_orders_dataset.csv | ~100k | Order lifecycle: timestamps, status |
-| olist_order_items_dataset.csv | ~112k | Items: product, seller, price, freight |
-| olist_order_payments_dataset.csv | ~104k | Payment type, installments, value |
-| olist_order_reviews_dataset.csv | ~100k | Review score (1–5) and comment |
-| olist_customers_dataset.csv | ~100k | Customer city, state, zip code |
-| olist_sellers_dataset.csv | ~3k | Seller city, state, zip code |
-| olist_products_dataset.csv | ~33k | Category, dimensions, weight |
-| olist_geolocation_dataset.csv | ~1M | ZIP code → lat/lng |
-| product_category_name_translation.csv | ~71 | Portuguese → English category names |
-
-
-STUDY:
-- Is data clean? Explain what clean data means? any duplicate entities in it? if so de-duplicate.
-- Based on given input data above, what should our output look like to reply the business questions below? Reason about it.
-- ETL or ELT approach you adopted to transform the data, why? Learn more about dbt and explain.
-- Explain the layers and / or the logic in your architecture.
-- Create star schema(s), explain fact & dimension tables and how they can respond the questions
-- Python / sql or both you can use, up to you:
-
-
-
-| Business Question | Fact Table | Dimensions |
-|---|---|---|
-| Monthly revenue | | |
-| Revenue by product category | | |
-| Top-performing sellers | | |
-| Sales by customer state | | |
-| Average delivery time by state | | |
-| Payment method trends | | |
-| Average review score by category | | |
-
----
-
-### ✅ Phase 3 — Re-Construct The Data Pipeline
-**Phase 3 will focus on two main objectives:**
-1. Integrate Apache Airflow as an orchestrator to automate, schedule, and monitor data pipeline jobs:
-2. Implement dbt (Data Build Tool) to handle data transformations and establish a Medallion Architecture.
-
-<img width="1060" height="418" alt="image" src="https://github.com/user-attachments/assets/ad57ffb8-bd0e-42b9-93e1-32e949547abd" />
-
-**STUDY:**
-1. Explain Apache Airflow core components with 1 sentence
-2. Automate data ingestion and dbt (star schema) transformations with Airflow:
-- Build your DAG,
-- Provide a walk-through explaining your architectural decisions.
-- Define explicit boundaries, operator choices, and resource configurations for each task within the workflow.
-4. Migrate and re-build your existing star schema into a dbt (Data Build Tool) project.
-- You will restructure the data pipeline into a multi-layered Medallion Architecture (Bronze, Silver, Gold) to enforce clean data boundaries, improve data quality, and modularize your transformations.
-- Depict it in a diagram or visualize it as you wish. Explore the benefits of the architecture.
-5. Explain the challenging parts of this reconstruction.
-
-
-
-
-
-
-
----
-
-## Docker Quick Start (Optional)
-
-The following commands use the provided Docker Compose files as a starting point.
-
-**1. Create the shared network**
-
-```bash
-# Linux / macOS
-bash scripts/setup_network.sh
-
-# Windows (PowerShell)
-.\scripts\setup_network.ps1
+```text
+BigData-Pipeline-Project/
+├── docker/             # Dockerfiles and Compose files for HDFS, MinIO, Spark, Superset, dev
+├── olist_medallion/    # dbt project (bronze, silver, gold SQL models)
+├── processing/         # PySpark scripts (ingestion, transform, register_tables, analysis)
+├── scripts/            # Dataset download & Docker network setup scripts
+└── screenshots/        # Superset dashboard charts
 ```
 
-**2. Start the services**
+## How to Run
 
-```bash
-docker compose -f docker/docker-compose-hdfs.yml up -d
-docker compose -f docker/docker-compose-spark.yml up -d
-docker compose -f docker/docker-compose-superset.yml up -d
-```
+1. **Download the dataset** (raw CSVs are ignored in Git due to size):
+   ```bash
+   python scripts/download_dataset.py
+   ```
+2. **Create the Docker network and start services:**
+   ```bash
+   bash scripts/setup_network.sh
+   docker compose -f docker/docker-compose-hdfs.yml up -d
+   docker compose -f docker/docker-compose-spark.yml up -d
+   docker compose -f docker/docker-compose-superset.yml up -d
+   ```
+3. **Run ingestion and register Hive tables:**
+   ```bash
+   python processing/ingestion.py
+   python processing/register_tables.py
+   ```
+4. **Run dbt models:**
+   ```bash
+   cd olist_medallion
+   dbt run
+   ```
 
-| Service         | URL                       | Credentials   |
-|-----------------|---------------------------|---------------|
-| HDFS NameNode   | http://localhost:9870     |               |
-| Spark Master    | http://localhost:8080     |               |
-| Superset        | http://localhost:8088     | admin / admin |
+## Dashboard Screenshots
 
-**3. Stop everything**
+### Monthly Revenue & Order Trends
+![Monthly Revenue](screenshots/monthly-revenue-2026-08-20T22-56-06.027Z.jpg)
+![Monthly Order Trend](screenshots/monthly-order-trend-2026-08-25T19-46-36.946Z.jpg)
 
-```bash
-docker compose -f docker/docker-compose-superset.yml down
-docker compose -f docker/docker-compose-spark.yml down
-docker compose -f docker/docker-compose-hdfs.yml down
-```
+### Order Status & Payment Methods
+![Order Status Distribution](screenshots/order-status-distribution-v2.jpg)
+![Payment Method Trends](screenshots/payment-method-trends-2026-08-20T22-43-01.573Z.jpg)
+
+### Sales, Delivery & Review Insights
+![Sales by Customer State](screenshots/sales-by-customer-state-2026-08-21T18-11-59.807Z.jpg)
+![Average Delivery Time by State](screenshots/average-delivery-time-by-state-2026-08-21T21-45-19.854Z.jpg)
+![Revenue by Product Category](screenshots/revenue-by-product-category-2026-08-21T17-22-56.548Z.jpg)
+![Average Review Score by Category](screenshots/average-review-score-by-category-2026-08-21T18-50-18.565Z.jpg)
+![Top Performing Sellers](screenshots/top-performing-sellers-2026-08-21T18-08-57.687Z.jpg)
+
+## What I Learned
+
+- Setting up a multi-container data stack with HDFS, Spark, Hive, and Superset over a shared Docker network.
+- Structuring SQL transformations cleanly with dbt's Bronze / Silver / Gold layers.
+- Working around Hadoop write-lock bottlenecks by materializing the dbt layers as `view`s instead of overwriting tables.
